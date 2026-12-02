@@ -1,0 +1,50 @@
+.kitchen-scene {
+  position: relative;
+  aspect-ratio: 1440 / 520;
+  background: #e9cba3 url('../../assets/images/tablecloth.png') no-repeat;
+  background-size: 122.78% 113.33%;
+  background-position: 81.69% 0;
+}
+
+.kitchen-item {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.kitchen-item__art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kitchen-item[data-track='pans'] .kitchen-item__art {
+  transform: scaleX(-1);
+}
+
+.kitchen-item img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+.kitchen-item:hover {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+}
+
+.kitchen-item[data-active='true'] {
+  filter: brightness(1.13) drop-shadow(0 2px 5px #cb463960);
+  transform: translateY(2px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-item {
+    transition: none;
+  }
+}

@@ -1,0 +1,11 @@
+.kitchen {
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.instrument-mixer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 40px;
+}

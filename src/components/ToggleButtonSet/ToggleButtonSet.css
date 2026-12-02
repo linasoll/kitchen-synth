@@ -1,0 +1,19 @@
+.toggle-button-set {
+  display: inline-flex;
+  flex: none;
+}
+
+.toggle-button-set .control-button:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.toggle-button-set .control-button:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.toggle-button-set .control-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}

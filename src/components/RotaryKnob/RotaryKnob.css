@@ -1,0 +1,42 @@
+.knob {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
+}
+
+.knob__label {
+  white-space: nowrap;
+}
+
+.knob__dial {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.knob__dial img {
+  display: block;
+  pointer-events: none;
+}
+
+.knob__marker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.knob__marker::after {
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: #a66b56;
+  content: '';
+}
