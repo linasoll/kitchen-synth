@@ -9,7 +9,7 @@ const modes = [
 ]
 
 export default function InstrumentSettings({ instrument, settings, autoPlayback, onMode, onSetting }) {
-  const { id, title, caption, clickTarget } = instrument
+  const { id, title, clickTarget } = instrument
   const keys = items.filter(({ track }) => track === id).map(({ key }) => key)
   const keyLabel = keys.length === 1 ? 'Клавиша' : 'Клавиши'
   const [keyHint, clickHint] = instrument.manualHint ?? [
@@ -22,7 +22,7 @@ export default function InstrumentSettings({ instrument, settings, autoPlayback,
     <section className="instrument-settings" aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       <div className="instrument-settings__mode">
-        <p>{caption}</p>
+        <p>Режим</p>
         <div className="instrument-settings__mode-row">
           <ToggleButtonSet
             label={'Режим · ' + title}

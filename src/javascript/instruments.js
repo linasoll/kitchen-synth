@@ -8,7 +8,6 @@ export const instruments = [
   {
     id: 'pans',
     title: 'Сковородки (lead)',
-    caption: 'Мелодия',
     clickTarget: 'сковородке',
     settings: ['Громкость', 'Звон', 'Затухание'],
     initialValues: [65, 70, 40]
@@ -16,7 +15,6 @@ export const instruments = [
   {
     id: 'glasses',
     title: 'Бокалы (accent)',
-    caption: 'Мелодия',
     clickTarget: 'бокалу',
     settings: ['Громкость', 'Затухание', 'Эхо'],
     initialValues: [60, 30, 20]
@@ -24,7 +22,6 @@ export const instruments = [
   {
     id: 'kettle',
     title: 'Чайник (chords)',
-    caption: 'Мелодия',
     clickTarget: 'чайнику',
     settings: ['Громкость', 'Нагрев', 'Мягкость'],
     initialValues: [50, 30, 70]
@@ -32,7 +29,6 @@ export const instruments = [
   {
     id: 'salt',
     title: 'Солонка (hi-hats)',
-    caption: 'Ритм',
     clickTarget: 'солонке',
     settings: ['Громкость', 'Частота'],
     settingSteps: { 1: saltHitCounts },
@@ -42,7 +38,6 @@ export const instruments = [
   {
     id: 'plates',
     title: 'Тарелки (drums)',
-    caption: 'Ритм',
     clickTarget: 'тарелкам',
     settings: ['Громкость', 'Яркость', 'Частота'],
     settingSteps: { 2: platesHitCounts },
@@ -52,7 +47,6 @@ export const instruments = [
   {
     id: 'pot',
     title: 'Кастрюля (cymbals)',
-    caption: 'Ритм',
     clickTarget: 'кастрюле',
     manualHint: [
       `«${potKeys.crash}» — громкий удар, «${potKeys.light.toUpperCase()}» — лёгкий`,
