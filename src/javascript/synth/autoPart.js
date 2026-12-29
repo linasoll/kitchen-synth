@@ -1,49 +1,89 @@
-import { Part, getDraw, getTransport, immediate, now } from 'tone'
+import { Time, getDraw, getTransport, immediate } from 'tone'
+import { createScore, totalSteps } from '../arrangement.js'
 
 export const kitchenBpm = 120
-const activeParts = new Set()
 
-export function createAutoPart(events, loopEnd, playNote, showNote) {
-  let part = null
+const tracks = new Map()
+let clock = null
+let nextStep = 0
+let positionVersion = 0
+let lastStepTime = null
+
+export function seekComposition(step) {
+  positionVersion++
+  lastStepTime = null
+  nextStep = step
+}
+
+export function startComposition(onStep, overrides, startStep) {
+  seekComposition(startStep)
+  const transport = getTransport()
+  transport.bpm.value = kitchenBpm
+  clock = transport.scheduleRepeat((time) => {
+    lastStepTime = time
+    const step = nextStep
+    const version = positionVersion
+    nextStep = (step + 1) % totalSteps
+    getDraw().schedule(() => {
+      if (version === positionVersion) onStep(step)
+    }, time)
+    tracks.forEach((play, id) => play(step, time, overrides.get(id)))
+  }, '16n')
+  transport.start(undefined, 0)
+}
+
+export function stopComposition() {
+  if (clock === null) return
+  const transport = getTransport()
+  positionVersion++
+  transport.clear(clock)
+  clock = null
+  lastStepTime = null
+  tracks.clear()
+  transport.stop(immediate())
+}
+
+export function createAutoPart(id, playNote, showNote) {
+  const score = createScore(id)
+
+  function trigger(event, time, hits) {
+    const selected = hits === undefined ? event : { ...event, hits }
+    if (playNote(selected, time) === false) return
+    getDraw().schedule(() => {
+      if (tracks.get(id) === playStep) showNote(event.note)
+    }, time)
+  }
+
+  function playStep(step, time, hits) {
+    const event = score.get(step)
+    if (event) trigger(event, time, hits)
+  }
 
   function start() {
-    if (part) return
+    if (clock === null || tracks.has(id)) return
+    tracks.set(id, playStep)
+    if (lastStepTime === null) return
 
-    const transport = getTransport()
-    const firstPart = activeParts.size === 0
-
-    const ticksPerBar = 4 * transport.PPQ
-    const nextBar = Math.floor(transport.getTicksAtTime(now()) / ticksPerBar) + 1
-    const startTime = firstPart ? 0 : nextBar * ticksPerBar + 'i'
-
-    const current = new Part((time, event) => {
-      if (part !== current || playNote(event, time) === false) return
-      getDraw().schedule(() => {
-        if (part === current) showNote(event.note)
-      }, time)
-    }, events)
-    current.loopEnd = loopEnd
-    current.loop = true
-    current.start(startTime)
-    part = current
-    activeParts.add(current)
-
-    if (firstPart) {
-      transport.bpm.value = kitchenBpm
-      transport.start(undefined, 0)
+    const time = immediate() + 0.005
+    const stepLength = Time('16n').toSeconds()
+    for (let step = nextStep - 1; step >= 0; step--) {
+      const event = score.get(step)
+      if (!event) continue
+      const onset = lastStepTime - (nextStep - 1 - step) * stepLength
+      if (onset >= time) {
+        trigger(event, onset)
+        continue
+      }
+      if (id === 'kettle') {
+        const remaining = onset + Time(event.duration).toSeconds() - time
+        if (remaining > 0.05) trigger({ ...event, duration: remaining, glide: false }, time)
+      }
+      break
     }
   }
 
   function stop() {
-    if (!part) return
-
-    const current = part
-    part = null
-    activeParts.delete(current)
-    current.dispose()
-    const time = immediate()
-    if (activeParts.size === 0) getTransport().stop(time)
-    return time
+    if (tracks.delete(id)) return immediate()
   }
 
   return { start, stop }

@@ -7,5 +7,45 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  padding: 40px;
+  padding: 0 40px 40px;
+}
+
+.composition {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 40px;
+}
+
+.composition .composition__button {
+  background: var(--accent);
+  color: white;
+  min-width: 180px;
+}
+
+.composition__progress {
+  flex: 1;
+  align-self: stretch;
+  appearance: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(to right, var(--accent) var(--played), var(--panel) var(--played));
+  cursor: pointer;
+}
+
+.composition__progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1px;
+  background: transparent;
+}
+
+.composition__progress::-moz-range-thumb {
+  width: 1px;
+  height: 1px;
+  border: 0;
+  background: transparent;
 }

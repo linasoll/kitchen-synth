@@ -1,12 +1,12 @@
 import { FMSynth, FeedbackDelay, Gain, PolySynth } from 'tone'
-import { glassNotes, glassesLoopEnd, glassesPart } from '../parts/glassesPart.js'
+import { glassNotes } from '../parts/glassesPart.js'
 import { createAutoPart, kitchenBpm } from './autoPart.js'
 
 const keyForNote = Object.fromEntries(
   Object.entries(glassNotes).map(([key, note]) => [note, key])
 )
 
-const outputGain = (volume) => (volume / 100) * 0.28
+const outputGain = (volume) => (volume / 100) * 0.5
 const echoMix = (echo) => (echo / 100) * 0.6
 
 export function createGlassesVoice([volume, , echo], onAutoHit) {
@@ -31,8 +31,7 @@ export function createGlassesVoice([volume, , echo], onAutoHit) {
   }).connect(delay)
 
   const auto = createAutoPart(
-    glassesPart,
-    glassesLoopEnd,
+    'glasses',
     ({ note, duration, velocity }, time) => synth.triggerAttackRelease(note, duration, time, velocity),
     (note) => onAutoHit(keyForNote[note])
   )

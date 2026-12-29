@@ -1,6 +1,6 @@
 import { Gain, Sampler, ToneAudioBuffer, immediate } from 'tone'
 import sampleUrl from '../../assets/samples/closed-hi-hat.wav'
-import { saltHitCounts, saltLoopEnd, saltPart } from '../parts/saltPart.js'
+import { saltHitCounts } from '../parts/saltPart.js'
 import { createAutoPart } from './autoPart.js'
 
 let samplePromise
@@ -20,16 +20,15 @@ export function createSaltVoice([volume, frequency], onAutoHit, sample) {
   const hat = new Sampler({ urls: { C4: sample }, release: 0.03 }).connect(output)
   let hitsPerBar = saltHitCounts[frequency]
 
-  function hit(time) {
-    hat.triggerAttack('C4', time, 0.85)
+  function hit(time, velocity = 0.85) {
+    hat.triggerAttack('C4', time, velocity)
   }
 
   const auto = createAutoPart(
-    saltPart,
-    saltLoopEnd,
-    ({ step }, time) => {
-      if (step % (saltPart.length / hitsPerBar) !== 0) return false
-      hit(time)
+    'salt',
+    ({ minHits, hits, quiet, velocity }, time) => {
+      if ((hits ?? hitsPerBar) < minHits) return false
+      hit(time, quiet ? 0.4 : velocity)
     },
     () => onAutoHit('8')
   )

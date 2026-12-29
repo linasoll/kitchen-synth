@@ -1,3 +1,6 @@
+import ControlButton from '../components/ControlButton/ControlButton.jsx'
+import { seekComposition, startComposition, stopComposition } from '../javascript/synth/autoPart.js'
+import { hitsAt, totalBars, totalSteps } from '../javascript/arrangement.js'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import KitchenInstrumentStage from '../components/KitchenInstrumentStage/KitchenInstrumentStage.jsx'
 import InstrumentSettings from '../components/InstrumentSettings/InstrumentSettings.jsx'
@@ -43,6 +46,63 @@ export default function KitchenSynth() {
   const pot = useInstrumentAudio(createPotVoice, settings.pot.values, flashByKey, loadPotSamples)
   const audio = { pans, glasses, kettle, salt, plates, pot }
 
+  const [step, setStep] = useState(null)
+  const [startStep, setStartStep] = useState(0)
+  const position = step === null || step < 0 ? startStep : step
+  const bar = step === null ? null : Math.floor(step / 16) + 1
+  const session = useRef(0)
+  const rhythmOverrides = useRef(new Map())
+  const loading = step === -1
+
+  useEffect(() => () => {
+    session.current++
+    stopComposition()
+  }, [])
+
+  function stopAll() {
+    session.current++
+    instruments.forEach(({ id }) => {
+      if (settings[id].mode === 'auto') audio[id].stop()
+    })
+    stopComposition()
+    rhythmOverrides.current.clear()
+    setStep(null)
+  }
+
+  async function toggleComposition() {
+    const wasRunning = bar !== null
+    stopAll()
+    if (wasRunning) {
+      setStartStep(0)
+      return
+    }
+
+    const token = session.current
+    const automatic = instruments.filter(({ id }) => settings[id].mode === 'auto')
+    setStep(-1)
+    const ready = await Promise.all(Object.values(audio).map((track) => track.prepare()))
+    if (session.current !== token) return
+    if (!ready.every(Boolean)) {
+      stopAll()
+      return
+    }
+
+    startComposition((currentStep) => {
+      if (session.current === token) setStep(currentStep)
+    }, rhythmOverrides.current, startStep)
+    automatic.forEach(({ id }) => audio[id].start())
+  }
+
+  function changePosition(event) {
+    const target = event.currentTarget.valueAsNumber
+    if (step === null) {
+      setStartStep(target)
+      return
+    }
+    seekComposition(target)
+    setStep(target)
+  }
+
   function playItem(item, shortcut) {
     flashByKey(item.key)
     const soundKey = shortcut ?? (item.alternateKey ? undefined : item.key)
@@ -54,9 +114,9 @@ export default function KitchenSynth() {
   useEffect(() => {
     function handleKey(event) {
       if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (event.target.closest?.('input:not([type="range"]), textarea, select, [contenteditable]')) return
 
-      const typed = event.key.toLowerCase()
+      const typed = event.code.startsWith('Digit') ? event.code.slice(5) : event.key.toLowerCase()
       const physical = event.code.startsWith('Key') ? event.code.slice(3).toLowerCase() : null
       const item = items.find(({ key, alternateKey }) =>
         key === typed || (alternateKey && (alternateKey === typed || alternateKey === physical))
@@ -77,8 +137,9 @@ export default function KitchenSynth() {
   }, [])
 
   function setMode(id, mode) {
-    if (settings[id].mode === mode) return
+    if (loading || settings[id].mode === mode) return
     audio[id].stop()
+    if (mode === 'auto' && bar > 0) void audio[id].start()
     setSettings((previous) => ({
       ...previous,
       [id]: { ...previous[id], mode }
@@ -86,6 +147,8 @@ export default function KitchenSynth() {
   }
 
   function setValue(id, index, value) {
+    const steps = instruments.find((instrument) => instrument.id === id).settingSteps?.[index]
+    if (bar > 0 && steps) rhythmOverrides.current.set(id, steps[value])
     setSettings((previous) => {
       const track = previous[id]
       return {
@@ -95,16 +158,41 @@ export default function KitchenSynth() {
     })
   }
 
+  function displayedSettings({ id, autoOnlySettings, settingSteps }) {
+    const track = settings[id]
+    if (!bar || !autoOnlySettings || !audio[id].playing || rhythmOverrides.current.has(id)) return track
+    const hits = hitsAt(id, bar)
+    if (!hits) return track
+    const [index] = autoOnlySettings
+    return { ...track, values: track.values.with(index, settingSteps[index].indexOf(hits)) }
+  }
+
   return (
     <main className="kitchen" aria-label="Kitchen Synth">
       <KitchenInstrumentStage activeKeys={activeKeys} onPlay={playItem} />
+      <div className="composition">
+        <ControlButton className="composition__button" onClick={toggleComposition}>
+          {bar === null ? 'Запустить композицию' : 'Остановить композицию'}
+        </ControlButton>
+        <input
+          type="range"
+          className="composition__progress"
+          aria-label="Позиция композиции"
+          aria-valuetext={`Такт ${Math.floor(position / 16) + 1} из ${totalBars}`}
+          min={0}
+          max={totalSteps - 1}
+          value={position}
+          disabled={loading}
+          onChange={changePosition}
+          style={{ '--played': (position / (totalSteps - 1)) * 100 + '%' }}
+        />
+      </div>
       <section className="instrument-mixer" aria-label="Настройки партий">
         {instruments.map((instrument) => (
           <InstrumentSettings
             key={instrument.id}
             instrument={instrument}
-            settings={settings[instrument.id]}
-            autoPlayback={audio[instrument.id]}
+            settings={displayedSettings(instrument)}
             onMode={setMode}
             onSetting={setValue}
           />

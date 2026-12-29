@@ -1,5 +1,5 @@
 import { FMSynth, Filter, Gain, PolySynth, immediate } from 'tone'
-import { platesHitCounts, platesLoopEnd, platesPart } from '../parts/platesPart.js'
+import { platesHitCounts } from '../parts/platesPart.js'
 import { createAutoPart } from './autoPart.js'
 
 const outputGain = (volume) => (volume / 100) * 0.28
@@ -29,10 +29,9 @@ export function createPlatesVoice([volume, brightness, frequency], onAutoHit) {
   }
 
   const auto = createAutoPart(
-    platesPart,
-    platesLoopEnd,
-    ({ minHits, velocity }, time) => {
-      if (hitsPerBar < minHits) return false
+    'plates',
+    ({ minHits, velocity, hits }, time) => {
+      if ((hits ?? hitsPerBar) < minHits) return false
       hit(time, velocity)
     },
     () => onAutoHit('9')

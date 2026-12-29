@@ -1,5 +1,5 @@
 import { Filter, Gain, LFO, Noise, Oscillator, Time, immediate } from 'tone'
-import { kettleLoopEnd, kettlePart } from '../parts/kettlePart.js'
+import { kettlePart } from '../parts/kettlePart.js'
 import { createAutoPart } from './autoPart.js'
 
 const outputGain = (volume) => (volume / 100) * 0.17
@@ -39,9 +39,13 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
 
   let attack = attackTime(softness)
   let lastStrike = -Infinity
+  let lastPitchTime = -Infinity
   let noteIndex = 0
 
-  function sound(note, duration, time, velocity) {
+  let baseSoftness = softness
+  let softnessBoost = 0
+
+  function sound(note, duration, time, velocity, glide = false) {
     const start = Math.max(time, lastStrike + switchFade)
     const pitchChange = start + switchFade
     const length = Time(duration).toSeconds()
@@ -51,9 +55,14 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
 
     lastStrike = start
     level.cancelAndHoldAtTime(start)
-    level.linearRampToValueAtTime(0, pitchChange)
-    whistle.frequency.cancelScheduledValues(pitchChange)
-    whistle.frequency.setValueAtTime(note, pitchChange)
+    if (glide && start - lastPitchTime < 1.1) {
+      whistle.frequency.rampTo(note, 0.2, start)
+    } else {
+      level.linearRampToValueAtTime(0, pitchChange)
+      whistle.frequency.cancelScheduledValues(pitchChange)
+      whistle.frequency.setValueAtTime(note, pitchChange)
+    }
+    lastPitchTime = start
 
     level.linearRampToValueAtTime(velocity, peak)
     level.linearRampToValueAtTime(sustain, Math.min(peak + 0.3, release))
@@ -62,15 +71,19 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
   }
 
   const auto = createAutoPart(
-    kettlePart,
-    kettleLoopEnd,
-    ({ note, duration, velocity }, time) => sound(note, duration, time, velocity),
+    'kettle',
+    (event, time) => {
+      softnessBoost = event.softnessBoost ?? 0
+      muffle.frequency.rampTo(softnessCutoff(Math.min(100, baseSoftness + softnessBoost)), 0.4, time)
+      sound(event.note, event.duration, time, event.velocity, event.glide)
+    },
     () => onAutoHit('7')
   )
 
   function setControls([volume, heat, softness]) {
     output.gain.rampTo(outputGain(volume), 0.05)
-    muffle.frequency.rampTo(softnessCutoff(softness), 0.05)
+    baseSoftness = softness
+    muffle.frequency.rampTo(softnessCutoff(Math.min(100, softness + softnessBoost)), 0.05)
     vibrato.frequency.rampTo(vibratoRate(heat), 0.05)
     vibrato.amplitude.rampTo(vibratoDepth(heat), 0.05)
     steamGain.gain.rampTo(steamLevel(heat), 0.05)
@@ -85,6 +98,9 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
   function stop() {
     const time = auto.stop() ?? immediate()
     lastStrike = -Infinity
+    lastPitchTime = -Infinity
+    softnessBoost = 0
+    muffle.frequency.rampTo(softnessCutoff(baseSoftness), 0.05)
     whistle.frequency.cancelScheduledValues(time)
     level.cancelAndHoldAtTime(time)
     level.linearRampToValueAtTime(0, time + switchFade)

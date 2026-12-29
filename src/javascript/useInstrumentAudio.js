@@ -35,7 +35,7 @@ export default function useInstrumentAudio(createVoice, values, onAutoHit, loadS
         }
       }
 
-      action(voice.current)
+      return action(voice.current)
     } catch {
       if (request.current === currentRequest) setPlaying(false)
     }
@@ -47,18 +47,17 @@ export default function useInstrumentAudio(createVoice, values, onAutoHit, loadS
     setPlaying(false)
   }
 
-  function toggle() {
-    if (playing) {
-      stop()
-    } else {
-      setPlaying(true)
-      void withAudio((synth) => synth.start())
-    }
+  function start() {
+    setPlaying(true)
+    return withAudio((synth) => {
+      synth.start()
+      return true
+    })
   }
 
   function play(key) {
     void withAudio((synth) => synth.play(key))
   }
 
-  return { playing, play, toggle, stop }
+  return { playing, play, stop, start, prepare: () => withAudio(() => true) }
 }

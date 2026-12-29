@@ -1,4 +1,3 @@
-import ControlButton from '../ControlButton/ControlButton.jsx'
 import ToggleButtonSet from '../ToggleButtonSet/ToggleButtonSet.jsx'
 import RotaryKnob from '../RotaryKnob/RotaryKnob.jsx'
 import { items } from '../../javascript/instruments.js'
@@ -8,7 +7,7 @@ const modes = [
   { id: 'manual', label: 'Играть самому' }
 ]
 
-export default function InstrumentSettings({ instrument, settings, autoPlayback, onMode, onSetting }) {
+export default function InstrumentSettings({ instrument, settings, onMode, onSetting }) {
   const { id, title, clickTarget } = instrument
   const keys = items.filter(({ track }) => track === id).map(({ key }) => key)
   const keyLabel = keys.length === 1 ? 'Клавиша' : 'Клавиши'
@@ -36,11 +35,6 @@ export default function InstrumentSettings({ instrument, settings, autoPlayback,
               <br />
               {clickHint}
             </p>
-          )}
-          {settings.mode === 'auto' && (
-            <ControlButton className="instrument-settings__transport" onClick={autoPlayback.toggle}>
-              {autoPlayback.playing ? 'Остановить' : 'Запустить'}
-            </ControlButton>
           )}
         </div>
       </div>

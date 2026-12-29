@@ -1,12 +1,12 @@
 import { FMSynth, Filter, Gain, MetalSynth, PolySynth, now } from 'tone'
-import { panNotes, pansLoopEnd, pansPart } from '../parts/pansPart.js'
+import { panNotes } from '../parts/pansPart.js'
 import { createAutoPart } from './autoPart.js'
 
 const panForNote = Object.fromEntries(
   Object.entries(panNotes).flatMap(([key, notes]) => notes.map((note) => [note, key]))
 )
 
-const panGain = (volume) => (volume / 100) * 0.35
+const panGain = (volume) => (volume / 100) * 0.4
 const ringCutoff = (ring) => 1500 * Math.pow(12000 / 1500, ring / 100)
 const clangLevel = (ring) => 0.2 * Math.pow(ring / 100, 1.4)
 
@@ -45,20 +45,33 @@ export function createPansVoice(values, onAutoHit) {
     clang.triggerAttackRelease(note, 0.05, time, velocity)
   }
 
+  let currentRing = ring
+  let boosted = false
   const auto = createAutoPart(
-    pansPart,
-    pansLoopEnd,
-    ({ note, duration, velocity }, time) => hit(note, duration, time, velocity),
-    (note) => onAutoHit(panForNote[note])
+    'pans',
+    ({ note, duration, velocity, bright = false }, time) => {
+      if (boosted !== bright) {
+        boosted = bright
+        setRing(time)
+      }
+      hit(note, duration, time, velocity)
+    },
+    (note) => onAutoHit(panForNote[note] ?? '3')
   )
+
+  function setRing(time) {
+    const value = Math.min(100, currentRing + (boosted ? 20 : 0))
+    brightness.frequency.rampTo(ringCutoff(value), 0.04, time)
+    clangMix.gain.rampTo(clangLevel(value), 0.04, time)
+    synth.set({ modulationIndex: 2 + (value / 100) * 5.5 })
+  }
 
   function setControls([volume, ring, decay]) {
     gain.gain.rampTo(panGain(volume), 0.05)
-    brightness.frequency.rampTo(ringCutoff(ring), 0.05)
-    clangMix.gain.rampTo(clangLevel(ring), 0.05)
+    currentRing = ring
+    setRing(now())
     synth.set({
-      envelope: { decay: 0.1 + (decay / 100) * 1.1, release: 0.05 + (decay / 100) * 0.9 },
-      modulationIndex: 2 + (ring / 100) * 5.5
+      envelope: { decay: 0.1 + (decay / 100) * 1.1, release: 0.05 + (decay / 100) * 0.9 }
     })
   }
 
@@ -70,6 +83,8 @@ export function createPansVoice(values, onAutoHit) {
 
   function stop() {
     const time = auto.stop()
+    boosted = false
+    setRing(now())
     if (time === undefined) return
     synth.releaseAll(time)
     clang.releaseAll(time)

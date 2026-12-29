@@ -30,7 +30,6 @@
 .kitchen-item img {
   position: absolute;
   max-width: none;
-  user-select: none;
 }
 
 .kitchen-item:hover {

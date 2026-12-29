@@ -34,13 +34,3 @@
   justify-content: space-between;
   gap: 6px;
 }
-
-.instrument-settings__transport {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px #bb8d762b;
-}
-
-.instrument-settings__transport:hover {
-  background: var(--surface);
-  filter: none;
-}

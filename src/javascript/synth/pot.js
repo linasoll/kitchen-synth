@@ -1,7 +1,7 @@
 import { Gain, Sampler, ToneAudioBuffer, immediate } from 'tone'
 import crashUrl from '../../assets/samples/pot-crash.wav'
 import lightUrl from '../../assets/samples/pot-light.wav'
-import { potKeys, potLoopEnd, potPart } from '../parts/potPart.js'
+import { potKeys } from '../parts/potPart.js'
 import { createAutoPart } from './autoPart.js'
 
 const strokes = {
@@ -37,8 +37,7 @@ export function createPotVoice([volume], onAutoHit, [crash, light]) {
   }
 
   const auto = createAutoPart(
-    potPart,
-    potLoopEnd,
+    'pot',
     ({ stroke }, time) => hit(stroke, time),
     () => onAutoHit(potKeys.crash)
   )
