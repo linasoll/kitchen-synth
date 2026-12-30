@@ -2,13 +2,14 @@ import { Filter, Gain, LFO, Noise, Oscillator, Time, immediate } from 'tone'
 import { kettlePart } from '../parts/kettlePart.js'
 import { createAutoPart } from './autoPart.js'
 
-const outputGain = (volume) => (volume / 100) * 0.17
+const outputGain = (volume) => (volume / 100) * 0.15
 const softnessCutoff = (softness) => 4000 * Math.pow(900 / 4000, softness / 100)
 const attackTime = (softness) => 0.04 + (softness / 100) * 0.1
 const vibratoRate = (heat) => 2 + (heat / 100) * 3
 const vibratoDepth = (heat) => Math.pow(heat / 100, 1.25)
 const steamLevel = (heat) => (heat / 100) * 0.25
 const switchFade = 0.005
+const harmonyNotes = { C4: 'G3', E4: 'C4', G4: 'E4', A4: 'F4' }
 
 export function createKettleVoice([volume, heat, softness], onAutoHit) {
   const output = new Gain(outputGain(volume)).toDestination()
@@ -21,6 +22,7 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
   }).connect(envelope)
 
   const whistle = new Oscillator({ type: 'custom', partials: [1, 0.2, 0.05] }).connect(muffle)
+  const harmony = new Oscillator({ type: 'sine', volume: -8 }).connect(muffle)
   const vibrato = new LFO({
     frequency: vibratoRate(heat),
     min: -20,
@@ -28,12 +30,14 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
     amplitude: vibratoDepth(heat),
     units: 'cents'
   }).connect(whistle.detune)
+  vibrato.connect(harmony.detune)
   const steamGain = new Gain(steamLevel(heat)).connect(muffle)
   const steamBand = new Filter({ type: 'bandpass', frequency: 1400, Q: 0.7 }).connect(steamGain)
   const steam = new Noise('pink').connect(steamBand)
 
   const sourceStart = immediate()
   whistle.start(sourceStart)
+  harmony.start(sourceStart)
   vibrato.start(sourceStart)
   steam.start(sourceStart)
 
@@ -55,12 +59,16 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
 
     lastStrike = start
     level.cancelAndHoldAtTime(start)
+    const lowerNote = harmonyNotes[note] ?? note
     if (glide && start - lastPitchTime < 1.1) {
       whistle.frequency.rampTo(note, 0.2, start)
+      harmony.frequency.rampTo(lowerNote, 0.2, start)
     } else {
       level.linearRampToValueAtTime(0, pitchChange)
       whistle.frequency.cancelScheduledValues(pitchChange)
       whistle.frequency.setValueAtTime(note, pitchChange)
+      harmony.frequency.cancelScheduledValues(pitchChange)
+      harmony.frequency.setValueAtTime(lowerNote, pitchChange)
     }
     lastPitchTime = start
 
@@ -102,6 +110,7 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
     softnessBoost = 0
     muffle.frequency.rampTo(softnessCutoff(baseSoftness), 0.05)
     whistle.frequency.cancelScheduledValues(time)
+    harmony.frequency.cancelScheduledValues(time)
     level.cancelAndHoldAtTime(time)
     level.linearRampToValueAtTime(0, time + switchFade)
   }
@@ -109,6 +118,7 @@ export function createKettleVoice([volume, heat, softness], onAutoHit) {
   function dispose() {
     stop()
     whistle.dispose()
+    harmony.dispose()
     steam.dispose()
     steamBand.dispose()
     steamGain.dispose()
